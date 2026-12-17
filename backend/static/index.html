@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Expense Policy Checker</title>
 <style>
   :root {
@@ -32,6 +32,7 @@
     }
   }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
     background: var(--bg);
@@ -39,7 +40,7 @@
     font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: 24px 16px 48px;
   }
-  .wrap { max-width: 920px; margin: 0 auto; }
+  .wrap { max-width: 920px; width: 100%; margin: 0 auto; }
   header { margin-bottom: 18px; }
   h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); font-size: 13px; }
@@ -49,6 +50,7 @@
     border-radius: 10px;
     padding: 16px;
     margin-bottom: 16px;
+    min-width: 0;
   }
   .agents { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
   @media (max-width: 640px) { .agents { grid-template-columns: 1fr; } }
@@ -81,9 +83,16 @@
     border-radius: 8px;
     padding: 10px 20px;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    touch-action: manipulation;
   }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
-  .status { color: var(--muted); font-size: 13px; min-height: 20px; }
+  .status {
+    color: var(--muted); font-size: 13px; min-height: 20px;
+    line-height: 1.45; overflow-wrap: anywhere;
+  }
   .status .dot {
     display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     background: var(--muted); margin-right: 7px; vertical-align: baseline;
@@ -92,6 +101,7 @@
   .status.ok .dot { background: var(--success); }
   .status.bad .dot { background: var(--error); }
   @keyframes pulse { 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) { .status.running .dot { animation: none; } }
   .log {
     font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     max-height: 52vh;
@@ -126,16 +136,18 @@
   .meta { color: var(--muted); font-size: 12px; margin-top: 10px; }
   .claims { display: grid; gap: 8px; }
   .claim {
-    display: flex; align-items: center; gap: 12px;
+    display: flex; align-items: center; gap: 12px; min-width: 0;
     border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
   }
-  .claim .id { font-weight: 600; font-size: 13px; flex: 0 0 78px; }
+  .claim .id { font-weight: 600; font-size: 13px; flex: 0 0 80px; white-space: nowrap; }
   .claim .who { flex: 1 1 auto; min-width: 0; }
-  .claim .who .n { display: block; font-size: 13px; }
+  .claim .who .n { display: block; font-size: 13px; overflow: hidden;
+                   text-overflow: ellipsis; white-space: nowrap; }
   .claim .who .d { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden;
                    text-overflow: ellipsis; white-space: nowrap; }
-  .claim .amt { font: 12.5px ui-monospace, monospace; flex: 0 0 78px; text-align: right; }
-  .claim button { padding: 6px 14px; font-size: 13px; }
+  .claim .amt { font: 12.5px ui-monospace, monospace; font-variant-numeric: tabular-nums;
+                flex: 0 0 96px; text-align: right; white-space: nowrap; }
+  .claim button { padding: 8px 14px; font-size: 13px; min-height: 36px; }
   .claim.busy { opacity: 0.6; }
   .hint { color: var(--muted); font-size: 13px; font-style: italic; }
   .verdict.empty { color: var(--muted); font-style: italic; }
@@ -149,13 +161,61 @@
   .verdict .row { margin-bottom: 10px; }
   .verdict .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
                 color: var(--muted); margin-bottom: 3px; }
+  .verdict .v { overflow-wrap: anywhere; }
   .verdict .q {
     border-left: 3px solid var(--accent); padding: 6px 0 6px 12px;
-    font-style: italic; line-height: 1.5;
+    font-style: italic; line-height: 1.5; overflow-wrap: anywhere;
   }
   .verdict pre {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 12px; overflow-x: auto; font-size: 12px; margin: 12px 0 0;
+    max-width: 100%; white-space: pre-wrap; word-break: break-word;
+  }
+  @media (max-width: 640px) {
+    body {
+      padding: 16px max(12px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      font-size: 14px;
+    }
+    h1 { font-size: 18px; }
+    .sub { font-size: 12.5px; }
+    .panel { padding: 12px; margin-bottom: 12px; border-radius: 8px; }
+    input[type="text"] { flex: 1 1 100%; }
+    .claim {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "id amt"
+        "who who"
+        "btn btn";
+      align-items: baseline;
+      gap: 6px 10px;
+      padding: 12px;
+    }
+    .claim .id { grid-area: id; flex: none; }
+    .claim .amt { grid-area: amt; flex: none; font-size: 13px; }
+    .claim .who { grid-area: who; }
+    .claim .who .n { white-space: normal; font-size: 13.5px; }
+    .claim .who .d {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      font-size: 12.5px;
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+    .claim button {
+      grid-area: btn;
+      width: 100%;
+      margin-top: 4px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+    .log { font-size: 12px; max-height: 42vh; }
+    .line { gap: 6px; }
+    .line .m { overflow-wrap: anywhere; }
+    .verdict pre { font-size: 11.5px; padding: 10px; }
   }
 </style>
 </head>
@@ -203,6 +263,14 @@
     statusEl.appendChild(document.createTextNode(text));
   }
   let auditSource = null;
+
+  function scrollToPanel(el) {
+    if (!window.matchMedia || !window.matchMedia("(max-width: 640px)").matches) return;
+    const panel = el && el.closest ? el.closest(".panel") : null;
+    if (!panel) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+  }
 
   function addAuditLine(message, level, agent) {
     const el = document.createElement("div");
@@ -253,6 +321,7 @@
     document.querySelectorAll(".claim button").forEach((b) => (b.disabled = true));
     row.classList.add("busy");
     row.querySelector("button").textContent = "Auditing…";
+    scrollToPanel(alogEl);
 
     auditSource = new EventSource("/api/audit?claim_id=" + encodeURIComponent(claimId));
 
@@ -270,6 +339,7 @@
       addAuditLine("Audit complete in " + d.data.elapsed + "s", "success", null);
       renderVerdict(v, d.data);
       setStatus("Completed in " + d.data.elapsed + "s", "ok");
+      scrollToPanel(verdictEl);
       finishAudit(row);
     });
 
@@ -280,6 +350,7 @@
       verdictEl.className = "verdict empty";
       verdictEl.textContent = msg;
       setStatus("Failed", "bad");
+      scrollToPanel(verdictEl);
       finishAudit(row);
     });
   }
