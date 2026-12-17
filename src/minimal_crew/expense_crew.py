@@ -14,6 +14,7 @@ every output format in its ``expected_output``. ``output_pydantic`` then enforce
 JSON shape, and a guardrail enforces that the quoted clause is real policy text.
 """
 
+from datetime import date
 import json
 import os
 import re
@@ -199,6 +200,9 @@ Rules:
   paraphrase, stitch two clauses together, or cite a clause id that does not exist.
 - If the deciding issue is a missing fact rather than a breached rule, quote the clause
   that requires that fact.
+- When multiple clauses are satisfied on an APPROVE decision, quote the clause most
+  specific to the expense category and requirement verified (e.g. P-1.3 for a verified
+  team meal, P-3.5 for airport parking).
 - The reason is exactly one sentence.
 - Output JSON only, with no commentary before or after it.
 """
@@ -217,17 +221,57 @@ No prose, no markdown fences, no additional keys.
 
 
 def _clause_lookup() -> dict[str, str]:
-    """Map clause id -> normalised clause text, parsed from the policy document."""
-    found: dict[str, str] = {}
-    for line in claims_store.policy_text().splitlines():
-        match = re.match(r"^(P-\d+\.\d+)\s+(.*)$", line.strip())
+    """Map clause id -> full normalised multi-line clause text from policy.md."""
+    found: dict[str, list[str]] = {}
+    current_id: str | None = None
+    for raw_line in claims_store.policy_text().splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            current_id = None
+            continue
+        match = re.match(r"^(P-\d+\.\d+)\s+(.*)$", stripped)
         if match:
-            found[match.group(1)] = claims_store.normalise(match.group(2))
-    return found
+            current_id = match.group(1)
+            found[current_id] = [match.group(2)]
+        elif current_id is not None and raw_line[:1].isspace():
+            found[current_id].append(stripped)
+        else:
+            current_id = None
+    return {cid: claims_store.normalise(" ".join(parts)) for cid, parts in found.items()}
+
+
+def _extract_verdict(output: Any) -> ClaimVerdict | None:
+    """Parse ClaimVerdict from a CrewAI TaskOutput before pydantic hydration."""
+    pyd = getattr(output, "pydantic", None)
+    if isinstance(pyd, ClaimVerdict):
+        return pyd
+    as_dict = getattr(output, "json_dict", None)
+    if isinstance(as_dict, dict):
+        try:
+            return ClaimVerdict.model_validate(as_dict)
+        except Exception:
+            pass
+    raw = getattr(output, "raw", None)
+    if isinstance(raw, str) and raw.strip():
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+        try:
+            return ClaimVerdict.model_validate_json(cleaned)
+        except Exception:
+            pass
+    return None
+
+
+def _parse_iso_date(value: Any) -> date | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
 
 
 _MISSING_WORDS = ("not on file", "no receipt", "not found", "missing receipt",
-                  "unlocatable", "no itemized receipt", "not in the evidence")
+                  "unlocatable", "not in the evidence")
 
 
 def _receipt_evidence(claim: dict[str, Any]) -> str:
@@ -266,53 +310,74 @@ def _settled_facts(claim: dict[str, Any]) -> str:
         f"- Full attendee list ATTACHED to the claim: "
         f"{bool(claim.get('attendee_list_attached'))}",
     ]
+    submitted_date = _parse_iso_date(claim.get("submitted"))
+    ages: list[int] = []
     for receipt in claim.get("receipts", []):
         rid = str(receipt.get("receipt_id", "")).strip()
         found = claims_store.find_receipt(rid)
         if found is None:
             facts.append(f"- Receipt {rid}: NOT on file (found: false)")
         else:
+            age_note = ""
+            receipt_date = _parse_iso_date(found.get("date"))
+            if submitted_date and receipt_date:
+                days = (submitted_date - receipt_date).days
+                ages.append(days)
+                over = " (> 90 days, P-5.2 applies)" if days > 90 else " (within 90 days)"
+                age_note = f", age at submission {days} days{over}"
             facts.append(
                 f"- Receipt {rid}: ON FILE — vendor {found.get('vendor')}, "
                 f"date {found.get('date')}, itemized {found.get('has_itemized_detail')}, "
-                f"total {found.get('total')}"
+                f"total {found.get('total')}{age_note}"
             )
+    if ages:
+        facts.append(f"- Oldest expense age at submission: {max(ages)} days")
     return "\n".join(facts)
 
 
 def _guard_contradiction_factory(claim: dict[str, Any]):
     """Build a guardrail that rejects a verdict claiming a real receipt is missing."""
 
-    existing = [
-        str(r.get("receipt_id", "")).strip()
-        for r in claim.get("receipts", [])
-        if claims_store.find_receipt(str(r.get("receipt_id", "")).strip()) is not None
-    ]
-    missing_receipts = [
-        str(r.get("receipt_id", "")).strip()
-        for r in claim.get("receipts", [])
-        if claims_store.find_receipt(str(r.get("receipt_id", "")).strip()) is None
-    ]
+    existing_records: list[tuple[str, dict[str, Any]]] = []
+    missing_receipts: list[str] = []
+    for r in claim.get("receipts", []):
+        rid = str(r.get("receipt_id", "")).strip()
+        rec = claims_store.find_receipt(rid)
+        if rec is None:
+            missing_receipts.append(rid)
+        else:
+            existing_records.append((rid, rec))
+    existing = [rid for rid, _ in existing_records]
+    all_itemized = bool(existing_records) and all(
+        bool(rec.get("has_itemized_detail")) for _, rec in existing_records
+    )
     # A team meal whose attendee list is attached is complete on the P-1.3 point.
     team_meal_complete = bool(claim.get("attendee_list_attached")) and len(
         claim.get("attendees", [])
     ) >= 4
 
     def guard(output: Any) -> Tuple[bool, Any]:
-        verdict = getattr(output, "pydantic", None)
-        if not isinstance(verdict, ClaimVerdict):
+        verdict = _extract_verdict(output)
+        if verdict is None:
             return False, "Output is not a valid ClaimVerdict object."
 
         decided_text = claims_store.normalise(
             f"{verdict.quoted_policy_clause} {verdict.reason}"
         ).lower()
 
-        if existing and any(word in decided_text for word in _MISSING_WORDS):
+        if existing and not missing_receipts and any(word in decided_text for word in _MISSING_WORDS):
             return False, (
                 "Your decision says a receipt is missing, but view_receipt_metadata "
                 f"found these receipts on file: {', '.join(existing)}. A receipt that "
                 "was found is not missing. Re-check the VERIFIED EVIDENCE and correct "
                 "the decision."
+            )
+
+        if all_itemized and not missing_receipts and "no itemized receipt" in decided_text:
+            return False, (
+                "Your decision says there is no itemized receipt, but every receipt on "
+                f"file ({', '.join(existing)}) has has_itemized_detail: true. "
+                "Re-check the VERIFIED EVIDENCE and correct the decision."
             )
 
         # ASK is only right when something the employee could supply is actually
@@ -344,10 +409,8 @@ def _guard_quote(output: Any) -> Tuple[bool, Any]:
     clause fails the guardrail and is asked to correct it, instead of returning a
     confident citation that does not exist.
     """
-    verdict: ClaimVerdict = getattr(output, "pydantic", None) or getattr(
-        output, "json_dict", None
-    )
-    if not isinstance(verdict, ClaimVerdict):
+    verdict = _extract_verdict(output)
+    if verdict is None:
         return False, "Output is not a valid ClaimVerdict object."
 
     quoted = claims_store.normalise(verdict.quoted_policy_clause)
@@ -355,10 +418,17 @@ def _guard_quote(output: Any) -> Tuple[bool, Any]:
         return False, "quoted_policy_clause is empty; quote the deciding clause."
 
     for clause_id, clause_text in _clause_lookup().items():
-        if clause_id in quoted:
-            # The clause id is present — require the quoted body to match this clause
-            # (allowing the quote to be a contiguous part of it).
-            if clause_text in quoted or quoted.split(clause_id, 1)[-1].strip() in clause_text:
+        match = re.search(rf"\b{re.escape(clause_id)}(?!\d)", quoted)
+        if match:
+            body = quoted[match.end():].lstrip(" :—–-").strip().strip('"\'')
+            if not body or (body != clause_text and len(body) < 10):
+                return False, (
+                    f"quoted_policy_clause only names {clause_id} without its text. "
+                    f"Quote it verbatim: {clause_id} {clause_text}"
+                )
+            # Require the quoted body to be a verbatim contiguous substring of the full clause
+            # (rejecting appended or altered text while allowing a single full sentence).
+            if body in clause_text or body.rstrip(".") in clause_text:
                 return True, verdict
             return False, (
                 f"The quote after {clause_id} does not match the policy text for that "
@@ -372,27 +442,52 @@ def _guard_quote(output: Any) -> Tuple[bool, Any]:
     )
 
 
+_NON_ALCOHOLIC_RE = re.compile(r"\b(root beer|ginger beer|non[- ]alcoholic(?:\s+(?:beer|wine|cocktails?|cider|drinks?|beverages?))?)\b", re.IGNORECASE)
+_ALCOHOL_RE = re.compile(r"\b(wine|beer|alcohol|cocktails?|whiskey|vodka|champagne|liquor|spirits)\b", re.IGNORECASE)
+_MINIBAR_RE = re.compile(r"\bminibar\b", re.IGNORECASE)
+_INROOM_RE = re.compile(r"\b(pay-per-view|in-room movies?|in-room entertainment)\b", re.IGNORECASE)
+_BUSINESS_CLASS_RE = re.compile(r"\bbusiness class\b", re.IGNORECASE)
+_GOV_OFFICIAL_RE = re.compile(r"\b(government official|commissioner|senator|minister|mayor|public official)\b", re.IGNORECASE)
+_PERSONAL_ENT_RE = re.compile(r"\b(streaming subscriptions?|netflix|spotify|hulu|disney\+|video games?|personal purchases?)\b", re.IGNORECASE)
+
+
 def _prohibited_clauses(claim: dict[str, Any]) -> list[tuple[str, str, str]]:
-    """Line items that a clause forbids outright.
+    """Items or context on the claim that a policy clause forbids outright.
 
     A prohibited charge cannot be approved as submitted, so the decision is ESCALATE
     regardless of anything else on the claim. Detecting this here keeps the strictest
     outcome from depending on how the model happens to phrase a resubmission request.
     """
     hits: list[tuple[str, str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(clause_id: str, label: str, message: str) -> None:
+        key = (clause_id, label)
+        if key not in seen:
+            seen.add(key)
+            hits.append((clause_id, label, message))
+
     for item in claim.get("line_items", []):
-        text = f"{item.get('item', '')} {item.get('notes', '')}".lower()
-        if "minibar" in text:
-            hits.append(("P-4.1", str(item.get("item")), "Minibar charges are not reimbursable."))
-        elif "pay-per-view" in text or "in-room movie" in text or "in-room entertainment" in text:
-            hits.append(("P-4.2", str(item.get("item")),
-                         "In-room movies and pay-per-view are not reimbursable."))
-        elif "wine" in text or "beer" in text or "alcohol" in text or "cocktail" in text:
-            hits.append(("P-1.2", str(item.get("item")),
-                         "Alcohol is never reimbursable, on any expense, under any circumstances."))
-        elif "government official" in text or "commissioner" in text or "senator" in text:
-            hits.append(("P-6.1", str(item.get("item")),
-                         "Gifts, meals, or travel provided to government officials are prohibited."))
+        label = str(item.get("item", "")).strip() or "line item"
+        text = f"{item.get('item', '')} {item.get('notes', '')}"
+        cleaned_alcohol = _NON_ALCOHOLIC_RE.sub("", text)
+        if _MINIBAR_RE.search(text):
+            add("P-4.1", label, "Minibar charges are not reimbursable.")
+        if _INROOM_RE.search(text):
+            add("P-4.2", label, "In-room movies and pay-per-view are not reimbursable.")
+        if _ALCOHOL_RE.search(cleaned_alcohol):
+            add("P-1.2", label, "Alcohol is never reimbursable, on any expense, under any circumstances.")
+        if _BUSINESS_CLASS_RE.search(text):
+            add("P-3.2", label, "Business class is never reimbursable.")
+        if _GOV_OFFICIAL_RE.search(text):
+            add("P-6.1", label, "Gifts, meals, or travel provided to government officials are prohibited.")
+        if _PERSONAL_ENT_RE.search(text):
+            add("P-6.2", label, "Streaming subscriptions, games, and personal purchases are not reimbursable.")
+
+    claim_context = " ".join([str(claim.get("notes", "")), *(str(a) for a in claim.get("attendees", []))])
+    if _GOV_OFFICIAL_RE.search(claim_context) and not any(c == "P-6.1" for c, _ in seen):
+        add("P-6.1", "claim notes/attendees", "Gifts, meals, or travel provided to government officials are prohibited.")
+
     return hits
 
 
@@ -401,8 +496,8 @@ def _guard_prohibited_factory(claim: dict[str, Any]):
     hits = _prohibited_clauses(claim)
 
     def guard(output: Any) -> Tuple[bool, Any]:
-        verdict = getattr(output, "pydantic", None)
-        if not isinstance(verdict, ClaimVerdict):
+        verdict = _extract_verdict(output)
+        if verdict is None:
             return False, "Output is not a valid ClaimVerdict object."
         if hits and verdict.decision != "ESCALATE":
             ids = ", ".join(sorted({h[0] for h in hits}))
