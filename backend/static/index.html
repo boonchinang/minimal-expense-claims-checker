@@ -131,8 +131,8 @@
   }
   .claim .id { font-weight: 600; font-size: 13px; flex: 0 0 78px; }
   .claim .who { flex: 1 1 auto; min-width: 0; }
-  .claim .who .n { font-size: 13px; }
-  .claim .who .d { color: var(--muted); font-size: 11.5px; overflow: hidden;
+  .claim .who .n { display: block; font-size: 13px; }
+  .claim .who .d { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden;
                    text-overflow: ellipsis; white-space: nowrap; }
   .claim .amt { font: 12.5px ui-monospace, monospace; flex: 0 0 78px; text-align: right; }
   .claim button { padding: 6px 14px; font-size: 13px; }
@@ -161,10 +161,6 @@
 </head>
 <body>
 <div class="wrap">
-
-    <div class="meta" id="meta"></div>
-  </div>
-
   <header>
     <h1>Expense Policy Checker</h1>
     <div class="sub">Expense compliance auditor · checks every line item against the claims policy</div>
@@ -200,7 +196,11 @@
 
   function setStatus(text, cls) {
     statusEl.className = "status" + (cls ? " " + cls : "");
-    statusEl.innerHTML = '<span class="dot"></span>' + text;
+    statusEl.textContent = "";
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    statusEl.appendChild(dot);
+    statusEl.appendChild(document.createTextNode(text));
   }
   let auditSource = null;
 
