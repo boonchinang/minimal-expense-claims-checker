@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Expense Policy Checker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #262b36;
+    --text: #e6e9ef;
+    --muted: #8b93a7;
+    --accent: #6ea8fe;
+    --step: #c792ea;
+    --success: #7ee787;
+    --error: #ff7b72;
+    --chunk: #d4b106;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --border: #e2e5ea;
+      --text: #1c2028;
+      --muted: #666e7d;
+      --accent: #0a5fd6;
+      --step: #7b3fb0;
+      --success: #1a7f37;
+      --error: #cf222e;
+      --chunk: #8a6d00;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .agents { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .agents { grid-template-columns: 1fr; } }
+  .agent {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .agent .role { font-weight: 600; font-size: 13px; }
+  .agent .goal { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .arrow { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type="text"] {
+    flex: 1 1 320px;
+    min-width: 0;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .status { color: var(--muted); font-size: 13px; min-height: 20px; }
+  .status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted); margin-right: 7px; vertical-align: baseline;
+  }
+  .status.running .dot { background: var(--chunk); animation: pulse 1.1s infinite; }
+  .status.ok .dot { background: var(--success); }
+  .status.bad .dot { background: var(--error); }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+  .log {
+    font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding: 4px 2px;
+  }
+  .line { display: flex; gap: 10px; padding: 2px 0; white-space: pre-wrap; }
+  .line .t { color: var(--muted); flex: 0 0 58px; text-align: right; }
+  .line .m { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+  .line.step .m { color: var(--step); font-weight: 600; }
+  .line.success .m { color: var(--success); }
+  .line.error .m { color: var(--error); }
+  .stream {
+    font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--chunk);
+    border-left: 2px solid var(--border);
+    padding: 6px 0 6px 10px;
+    margin: 6px 0 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .stream:empty { display: none; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em;
+       color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .out {
+    white-space: pre-wrap;
+    line-height: 1.65;
+  }
+  .out.empty { color: var(--muted); font-style: italic; }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .claims { display: grid; gap: 8px; }
+  .claim {
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  .claim .id { font-weight: 600; font-size: 13px; flex: 0 0 78px; }
+  .claim .who { flex: 1 1 auto; min-width: 0; }
+  .claim .who .n { font-size: 13px; }
+  .claim .who .d { color: var(--muted); font-size: 11.5px; overflow: hidden;
+                   text-overflow: ellipsis; white-space: nowrap; }
+  .claim .amt { font: 12.5px ui-monospace, monospace; flex: 0 0 78px; text-align: right; }
+  .claim button { padding: 6px 14px; font-size: 13px; }
+  .claim.busy { opacity: 0.6; }
+  .hint { color: var(--muted); font-size: 13px; font-style: italic; }
+  .verdict.empty { color: var(--muted); font-style: italic; }
+  .verdict .badge {
+    display: inline-block; font-weight: 700; font-size: 12px; letter-spacing: 0.04em;
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .badge.APPROVE { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+  .badge.ASK { background: color-mix(in srgb, var(--chunk) 20%, transparent); color: var(--chunk); }
+  .badge.ESCALATE { background: color-mix(in srgb, var(--error) 18%, transparent); color: var(--error); }
+  .verdict .row { margin-bottom: 10px; }
+  .verdict .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+                color: var(--muted); margin-bottom: 3px; }
+  .verdict .q {
+    border-left: 3px solid var(--accent); padding: 6px 0 6px 12px;
+    font-style: italic; line-height: 1.5;
+  }
+  .verdict pre {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; overflow-x: auto; font-size: 12px; margin: 12px 0 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <header>
+    <h1>Expense Policy Checker</h1>
+    <div class="sub">Expense compliance auditor · checks every line item against the claims policy</div>
+  </header>
+
+  <div class="panel">
+    <div class="status" id="status"><span class="dot"></span>Ready</div>
+  </div>
+
+  <div class="panel">
+    <h2>Sample claims</h2>
+    <div class="claims" id="claims"><div class="hint">Loading claims…</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Audit trace</h2>
+    <div class="log" id="alog"><div class="hint">Pick a claim above and press Audit.</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Compliance decision</h2>
+    <div id="verdict" class="verdict empty">No audit run yet.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---- Expense Policy Checker -------------------------------------------
+
+  const $ = (id) => document.getElementById(id);
+  const claimsEl = $("claims"), alogEl = $("alog"), verdictEl = $("verdict");
+  const statusEl = $("status");
+
+  function setStatus(text, cls) {
+    statusEl.className = "status" + (cls ? " " + cls : "");
+    statusEl.innerHTML = '<span class="dot"></span>' + text;
+  }
+  let auditSource = null;
+
+  function addAuditLine(message, level, agent) {
+    const el = document.createElement("div");
+    el.className = "line " + (level || "info");
+    const m = document.createElement("span");
+    m.className = "m";
+    m.textContent = (agent ? "[" + agent + "] " : "") + message;
+    el.appendChild(m);
+    alogEl.appendChild(el);
+    alogEl.scrollTop = alogEl.scrollHeight;
+  }
+
+  function loadClaims() {
+    fetch("/api/claims").then((r) => r.json()).then((d) => {
+      claimsEl.innerHTML = "";
+      d.claims.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "claim";
+        row.dataset.claimId = c.claim_id;
+        row.innerHTML =
+          '<span class="id"></span>' +
+          '<span class="who"><span class="n"></span><span class="d"></span></span>' +
+          '<span class="amt"></span>' +
+          '<button type="button">Audit</button>';
+        row.querySelector(".id").textContent = c.claim_id;
+        row.querySelector(".n").textContent = c.employee + " · " + c.line_item_count +
+          " line item" + (c.line_item_count === 1 ? "" : "s");
+        row.querySelector(".d").textContent = c.narrative;
+        row.querySelector(".amt").textContent =
+          c.currency + " " + c.total.toFixed(2);
+        row.querySelector("button").addEventListener("click", () => audit(c.claim_id, row));
+        claimsEl.appendChild(row);
+      });
+    }).catch(() => {
+      claimsEl.innerHTML = '<div class="hint">Could not load claims.</div>';
+    });
+  }
+
+  function audit(claimId, row) {
+    if (auditSource) return;
+
+    alogEl.innerHTML = "";
+    verdictEl.className = "verdict empty";
+    verdictEl.textContent = "Auditing " + claimId + "…";
+    addAuditLine("Auditing " + claimId, "step", null);
+    setStatus("Auditing " + claimId + "…", "running");
+
+    document.querySelectorAll(".claim button").forEach((b) => (b.disabled = true));
+    row.classList.add("busy");
+    row.querySelector("button").textContent = "Auditing…";
+
+    auditSource = new EventSource("/api/audit?claim_id=" + encodeURIComponent(claimId));
+
+    auditSource.addEventListener("log", (e) => {
+      const d = JSON.parse(e.data);
+      addAuditLine(d.message, d.level, d.agent);
+    });
+    auditSource.addEventListener("chunk", (e) => {
+      // Token stream is noise for an audit; the trace lines carry the findings.
+    });
+
+    auditSource.addEventListener("done", (e) => {
+      const d = JSON.parse(e.data);
+      const v = d.data.verdict || {};
+      addAuditLine("Audit complete in " + d.data.elapsed + "s", "success", null);
+      renderVerdict(v, d.data);
+      setStatus("Completed in " + d.data.elapsed + "s", "ok");
+      finishAudit(row);
+    });
+
+    auditSource.addEventListener("error", (e) => {
+      let msg = "Audit connection lost";
+      if (e.data) { try { msg = JSON.parse(e.data).message || msg; } catch (_) {} }
+      addAuditLine(msg, "error", null);
+      verdictEl.className = "verdict empty";
+      verdictEl.textContent = msg;
+      setStatus("Failed", "bad");
+      finishAudit(row);
+    });
+  }
+
+  function renderVerdict(v, meta) {
+    if (!v || !v.decision) {
+      verdictEl.className = "verdict empty";
+      verdictEl.textContent = "The auditor returned no structured verdict.";
+      return;
+    }
+    verdictEl.className = "verdict";
+    verdictEl.innerHTML =
+      '<span class="badge"></span>' +
+      '<div class="row"><div class="k">Claim</div><div class="v claim-id"></div></div>' +
+      '<div class="row"><div class="k">Quoted policy clause</div><div class="q"></div></div>' +
+      '<div class="row"><div class="k">Reason</div><div class="v reason"></div></div>' +
+      '<pre class="raw"></pre>';
+    const badge = verdictEl.querySelector(".badge");
+    badge.textContent = v.decision;
+    badge.className = "badge " + v.decision;
+    verdictEl.querySelector(".claim-id").textContent = v.claim_id;
+    verdictEl.querySelector(".q").textContent = v.quoted_policy_clause;
+    verdictEl.querySelector(".reason").textContent = v.reason;
+    verdictEl.querySelector(".raw").textContent = JSON.stringify(v, null, 2);
+  }
+
+  function finishAudit(row) {
+    if (auditSource) { auditSource.close(); auditSource = null; }
+    document.querySelectorAll(".claim button").forEach((b) => (b.disabled = false));
+    if (row) {
+      row.classList.remove("busy");
+      row.querySelector("button").textContent = "Re-audit";
+    }
+  }
+
+  loadClaims();
+
+  // Model label and whether a run is already in flight.
+  fetch("/api/config")
+    .then((r) => r.json())
+    .then((c) => {
+      if (c.busy) setStatus("A run is already in progress", "running");
+      else setStatus("Ready · model: " + c.model, "ok");
+    })
+    .catch(() => setStatus("Ready", "ok"));
+})();
+</script>
+</body>
+</html>

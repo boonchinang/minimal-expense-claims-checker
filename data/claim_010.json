@@ -1,0 +1,29 @@
+{
+  "claim_id": "CLM-1010",
+  "employee": "Ben Carter",
+  "department": "Engineering",
+  "submitted": "2026-03-12",
+  "currency": "USD",
+  "total": 45.0,
+  "receipts": [
+    {
+      "receipt_id": "R-010",
+      "vendor": "Harbor Lot",
+      "date": "2026-03-07",
+      "has_itemized_detail": true,
+      "total": 45.0
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Airport parking",
+      "amount": 45.0,
+      "receipt_id": "R-010",
+      "notes": "Two days airport parking"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Parking at the airport before a client visit.",
+  "attendee_list_attached": false
+}

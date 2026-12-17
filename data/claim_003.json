@@ -1,0 +1,29 @@
+{
+  "claim_id": "CLM-1003",
+  "employee": "Priya Raman",
+  "department": "Product",
+  "submitted": "2026-03-05",
+  "currency": "USD",
+  "total": 318.4,
+  "receipts": [
+    {
+      "receipt_id": "R-003",
+      "vendor": "Kaya Sushi",
+      "date": "2026-03-02",
+      "has_itemized_detail": true,
+      "total": 318.4
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Team dinner",
+      "amount": 318.4,
+      "receipt_id": "R-003",
+      "notes": "Dinner for the team after launch"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Celebrated launch with the team. Full attendee list was not attached.",
+  "attendee_list_attached": false
+}

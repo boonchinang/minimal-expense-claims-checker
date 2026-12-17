@@ -1,0 +1,29 @@
+{
+  "claim_id": "CLM-1001",
+  "employee": "Dana Whitfield",
+  "department": "Sales",
+  "submitted": "2026-03-02",
+  "currency": "USD",
+  "total": 48.5,
+  "receipts": [
+    {
+      "receipt_id": "R-001",
+      "vendor": "Cafe Strada",
+      "date": "2026-02-27",
+      "has_itemized_detail": true,
+      "total": 48.5
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Lunch with client",
+      "amount": 48.5,
+      "receipt_id": "R-001",
+      "notes": "Sandwich and two coffees"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Routine client lunch.",
+  "attendee_list_attached": false
+}

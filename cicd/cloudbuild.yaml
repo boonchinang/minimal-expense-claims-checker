@@ -1,0 +1,45 @@
+# Google Cloud Build + Cloud Run deploy for the Expense Policy Checker.
+# Run from the repo root, e.g.:
+#   gcloud builds submit --config cicd/cloudbuild.yaml .
+# Or deploy in one step (Cloud Run builds the image for you):
+#   gcloud run deploy minimal-expense-claims-checker --source . \
+#     --region asia-southeast1 --allow-unauthenticated --port 8000 \
+#     --set-env-vars LLM_MODEL=gemini/gemini-3.5-flash-lite
+#     --update-secrets LLM_API_KEY=LLM_API_KEY:latest
+#
+# Set these substitutions when submitting a build:
+#   _REGION:  Cloud Run region, e.g. asia-southeast1
+#   _SERVICE: Cloud Run service name, e.g. minimal-expense-claims-checker
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/minimal-expense-claims-checker:$SHORT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/minimal-expense-claims-checker:latest'
+      - '.'
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/minimal-expense-claims-checker:$SHORT_SHA'
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE}'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/minimal-expense-claims-checker:$SHORT_SHA'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8000'
+substitutions:
+  _REGION: 'asia-southeast1'
+  _SERVICE: 'minimal-expense-claims-checker'
+options:
+  logging: 'CLOUD_LOGGING_ONLY'

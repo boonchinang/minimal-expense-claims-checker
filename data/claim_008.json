@@ -1,0 +1,33 @@
+{
+  "claim_id": "CLM-1008",
+  "employee": "Derek Okafor",
+  "department": "Government Affairs",
+  "submitted": "2026-03-10",
+  "currency": "USD",
+  "total": 200.0,
+  "receipts": [
+    {
+      "receipt_id": "R-008",
+      "vendor": "The Capital Room",
+      "date": "2026-03-05",
+      "has_itemized_detail": true,
+      "total": 200.0
+    }
+  ],
+  "attendees": [
+    "Derek Okafor",
+    "Commissioner R. Hale",
+    "Assistant Director M. Osei"
+  ],
+  "line_items": [
+    {
+      "item": "Dinner for three",
+      "amount": 200.0,
+      "receipt_id": "R-008",
+      "notes": "Dinner with a city commissioner"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Relationship dinner with a government official.",
+  "attendee_list_attached": false
+}

@@ -1,0 +1,34 @@
+{
+  "claim_id": "CLM-1009",
+  "employee": "Lucia Moretti",
+  "department": "Marketing",
+  "submitted": "2026-03-11",
+  "currency": "USD",
+  "total": 214.0,
+  "receipts": [
+    {
+      "receipt_id": "R-009",
+      "vendor": "Osteria Nord",
+      "date": "2026-03-06",
+      "has_itemized_detail": true,
+      "total": 214.0
+    }
+  ],
+  "attendees": [
+    "Lucia Moretti",
+    "Tom Reyes",
+    "Sam Idris",
+    "Nina Cole"
+  ],
+  "attendee_list_attached": true,
+  "line_items": [
+    {
+      "item": "Team dinner",
+      "amount": 214.0,
+      "receipt_id": "R-009",
+      "notes": "Four attendees, list attached"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Quarterly team dinner. Attendee list attached to the claim."
+}

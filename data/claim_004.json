@@ -1,0 +1,29 @@
+{
+  "claim_id": "CLM-1004",
+  "employee": "Tomas Silva",
+  "department": "Support",
+  "submitted": "2026-03-06",
+  "currency": "USD",
+  "total": 96.0,
+  "receipts": [
+    {
+      "receipt_id": "R-004",
+      "vendor": "Regus Parking",
+      "date": "2026-03-03",
+      "has_itemized_detail": true,
+      "total": 96.0
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Airport parking",
+      "amount": 96.0,
+      "receipt_id": "R-004",
+      "notes": "Four days airport parking"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Parking during a conference trip.",
+  "attendee_list_attached": false
+}

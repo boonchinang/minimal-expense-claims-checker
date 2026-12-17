@@ -1,0 +1,29 @@
+{
+  "claim_id": "CLM-1007",
+  "employee": "Hannah Park",
+  "department": "Finance",
+  "submitted": "2026-03-09",
+  "currency": "USD",
+  "total": 60.0,
+  "receipts": [
+    {
+      "receipt_id": "R-007",
+      "vendor": "Nobu Grill",
+      "date": "2025-11-20",
+      "has_itemized_detail": true,
+      "total": 60.0
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Dinner",
+      "amount": 60.0,
+      "receipt_id": "R-007",
+      "notes": "Dinner during a November trip"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Only just found the receipt. Incurred 2025-11-20, submitted 2026-03-09.",
+  "attendee_list_attached": false
+}

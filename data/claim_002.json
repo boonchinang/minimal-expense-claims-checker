@@ -1,0 +1,35 @@
+{
+  "claim_id": "CLM-1002",
+  "employee": "Marcus Lee",
+  "department": "Engineering",
+  "submitted": "2026-03-04",
+  "currency": "USD",
+  "total": 100.0,
+  "receipts": [
+    {
+      "receipt_id": "R-002",
+      "vendor": "Bar Uno",
+      "date": "2026-03-01",
+      "has_itemized_detail": true,
+      "total": 100.0
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Dinner entrees",
+      "amount": 62.0,
+      "receipt_id": "R-002",
+      "notes": "Steak and pasta"
+    },
+    {
+      "item": "Wine",
+      "amount": 38.0,
+      "receipt_id": "R-002",
+      "notes": "Bottle of wine"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Solo dinner while travelling.",
+  "attendee_list_attached": false
+}

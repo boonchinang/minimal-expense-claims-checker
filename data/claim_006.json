@@ -1,0 +1,35 @@
+{
+  "claim_id": "CLM-1006",
+  "employee": "Jonas Weber",
+  "department": "Engineering",
+  "submitted": "2026-03-08",
+  "currency": "USD",
+  "total": 735.0,
+  "receipts": [
+    {
+      "receipt_id": "R-006",
+      "vendor": "Grand Meridian Hotel",
+      "date": "2026-03-04",
+      "has_itemized_detail": true,
+      "total": 780.0
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Hotel, 3 nights",
+      "amount": 690.0,
+      "receipt_id": "R-006",
+      "notes": "New York, Tier-1 city, $230 per night"
+    },
+    {
+      "item": "Minibar",
+      "amount": 45.0,
+      "receipt_id": "R-006",
+      "notes": "Minibar charges"
+    }
+  ],
+  "director_approval_on_claim": false,
+  "notes": "Customer visit in New York.",
+  "attendee_list_attached": false
+}

@@ -1,0 +1,29 @@
+{
+  "claim_id": "CLM-1005",
+  "employee": "Aisha Bello",
+  "department": "Sales",
+  "submitted": "2026-03-07",
+  "currency": "USD",
+  "total": 1420.0,
+  "receipts": [
+    {
+      "receipt_id": "R-005",
+      "vendor": "Skyline Air",
+      "date": "2026-03-04",
+      "has_itemized_detail": true,
+      "total": 1420.0
+    }
+  ],
+  "attendees": [],
+  "line_items": [
+    {
+      "item": "Business class ticket SFO-NRT",
+      "amount": 1420.0,
+      "receipt_id": "R-005",
+      "notes": "Scheduled flight time 11h05m"
+    }
+  ],
+  "director_approval_on_claim": true,
+  "notes": "Client meeting in Tokyo.",
+  "attendee_list_attached": false
+}
