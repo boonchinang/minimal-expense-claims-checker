@@ -60,7 +60,9 @@ def _llm_configured() -> bool:
 
 
 def _model_name() -> str:
-    return os.getenv("LLM_MODEL") or os.getenv("ANTHROPIC_MODEL") or "unset"
+    from minimal_crew.llm import resolve_model
+
+    return resolve_model()
 
 
 @app.get("/health", response_model=Health)
