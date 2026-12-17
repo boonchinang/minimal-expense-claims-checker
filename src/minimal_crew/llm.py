@@ -11,7 +11,21 @@ from typing import Any
 
 from crewai import LLM
 
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_MODEL = "gemini/gemini-3.5-flash-lite"
+
+
+def resolve_model() -> str:
+    """Return the active model id resolved from environment variables."""
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    openrouter_key = os.getenv("OPENROUTER_API_KEY")
+    default_model = (
+        "gemini/gemini-3.5-flash-lite"
+        if gemini_key
+        else "openrouter/google/gemini-3.5-flash-lite"
+        if openrouter_key
+        else DEFAULT_MODEL
+    )
+    return os.getenv("LLM_MODEL") or os.getenv("ANTHROPIC_MODEL") or default_model
 
 
 def build_llm(temperature: float = 0.3) -> LLM:
@@ -25,16 +39,7 @@ def build_llm(temperature: float = 0.3) -> LLM:
     gemini_key = os.getenv("GEMINI_API_KEY")
     openrouter_key = os.getenv("OPENROUTER_API_KEY")
 
-    # Infer a sensible default model if LLM_MODEL isn't explicitly set
-    default_model = (
-        "gemini/gemini-3.5-flash-lite"
-        if gemini_key
-        else "openrouter/google/gemini-3.5-flash-lite"
-        if openrouter_key
-        else DEFAULT_MODEL
-    )
-
-    model = os.getenv("LLM_MODEL") or os.getenv("ANTHROPIC_MODEL") or default_model
+    model = resolve_model()
     base_url = os.getenv("LLM_BASE_URL") or os.getenv("ANTHROPIC_BASE_URL")
     api_key = (
         os.getenv("LLM_API_KEY")
@@ -73,7 +78,7 @@ def build_llm(temperature: float = 0.3) -> LLM:
             model = f"openai/{model}"
 
     llm_kwargs: dict[str, Any] = {}
-    native_gemini = model.startswith("gemini/") and not base_url
+    native_gemini = not base_url and (model.startswith("gemini/") or model.startswith("gemini-"))
     if "gemini-" in model:
         llm_kwargs["reasoning_effort"] = "low"
     if native_gemini:
