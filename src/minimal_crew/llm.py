@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlparse
 
 from crewai import LLM
 
@@ -60,6 +61,14 @@ def build_llm(temperature: float = 0.3) -> LLM:
     # without an explicit LLM_BASE_URL
     if not base_url and (openrouter_key or model.startswith("openrouter/")):
         base_url = "https://openrouter.ai/api/v1"
+
+    # Gemini's OpenAI-compatible endpoint rejects CrewAI's native tool calls
+    # (400 INVALID_ARGUMENT / missing thought_signature). Route Google's host
+    # through the native google-genai client instead.
+    if base_url and urlparse(base_url).hostname == "generativelanguage.googleapis.com":
+        base_url = None
+        if model.startswith("openai/gemini"):
+            model = model.split("/", 1)[1]
 
     if base_url:
         base_url = base_url.rstrip("/")
