@@ -7,10 +7,11 @@ was not carried over. No credentials live in the repo.
 from __future__ import annotations
 
 import os
+from typing import Any
 
 from crewai import LLM
 
-DEFAULT_MODEL = "gemini/gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 def build_llm(temperature: float = 0.3) -> LLM:
@@ -26,9 +27,9 @@ def build_llm(temperature: float = 0.3) -> LLM:
 
     # Infer a sensible default model if LLM_MODEL isn't explicitly set
     default_model = (
-        "gemini/gemini-2.5-flash"
+        "gemini/gemini-3.5-flash-lite"
         if gemini_key
-        else "openrouter/google/gemini-2.5-flash"
+        else "openrouter/google/gemini-3.5-flash-lite"
         if openrouter_key
         else DEFAULT_MODEL
     )
@@ -71,6 +72,20 @@ def build_llm(temperature: float = 0.3) -> LLM:
         if prefix not in known_prefixes:
             model = f"openai/{model}"
 
+    llm_kwargs: dict[str, Any] = {}
+    native_gemini = model.startswith("gemini/") and not base_url
+    if "gemini-" in model:
+        llm_kwargs["reasoning_effort"] = "low"
+    if native_gemini:
+        level = os.getenv("LLM_THINKING_LEVEL", "low").strip().lower()
+        if level not in {"low", "medium", "high"}:
+            level = "low"
+        from google.genai import types as genai_types
+
+        llm_kwargs["thinking_config"] = genai_types.ThinkingConfig(
+            thinking_level=level
+        )
+
     return LLM(
         model=model,
         base_url=base_url,
@@ -81,4 +96,5 @@ def build_llm(temperature: float = 0.3) -> LLM:
         context_window_size=int(os.getenv("LLM_CONTEXT_WINDOW", "131072")),
         # Stream so token-level output can be relayed to the browser live.
         stream=True,
+        **llm_kwargs,
     )
