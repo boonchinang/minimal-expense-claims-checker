@@ -125,7 +125,10 @@ def _short(text: Any, limit: int = 300) -> str:
 def _on_crew_start(_source: Any, event: Any) -> None:
     if (sink := _sink()) is None:
         return
-    sink.put(Event("log", "Crew started — sequential process, 2 agents", "step",
+    agents = getattr(getattr(event, "crew", None), "agents", None) or []
+    count = len(agents) or 1
+    noun = "agent" if count == 1 else "agents"
+    sink.put(Event("log", f"Crew started — sequential process, {count} {noun}", "step",
                     data={"crew": getattr(event, "crew_name", None)}))
 
 
@@ -266,8 +269,10 @@ def run_audit_stream(claim_id: str) -> Iterator[Event]:
                 }
                 outcome["output"] = json.dumps(outcome["verdict"], indent=2, ensure_ascii=False)
             outcome["tokens"] = getattr(result, "token_usage", None)
-        except Exception as exc:  # surfaced to the browser, not swallowed
-            outcome["error"] = f"{type(exc).__name__}: {exc}"
+        except TimeoutError:
+            outcome["error"] = "TimeoutError: Audit timed out before completing."
+        except Exception as exc:  # surfaced to the browser without leaking full prompts
+            outcome["error"] = f"{type(exc).__name__}: {_short(exc, 300)}"
         finally:
             sink.q.put(Event("__end__"))
 
@@ -275,6 +280,8 @@ def run_audit_stream(claim_id: str) -> Iterator[Event]:
     worker.start()
 
     finished = False
+    last_ping = time.monotonic()
+    ping_interval = 5.0
     try:
         while True:
             try:
@@ -283,7 +290,10 @@ def run_audit_stream(claim_id: str) -> Iterator[Event]:
                 if not worker.is_alive() and sink.q.empty():
                     finished = True
                     break
-                yield Event("ping", "")
+                now = time.monotonic()
+                if now - last_ping >= ping_interval:
+                    last_ping = now
+                    yield Event("ping", "")
                 continue
 
             batch = [first]
