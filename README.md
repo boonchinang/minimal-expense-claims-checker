@@ -134,11 +134,7 @@ No credentials are stored in the repo — the model is read from the environment
 | API key | `LLM_API_KEY` | `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` |
 | Context window | `LLM_CONTEXT_WINDOW` | 131072 |
 
-When a base URL is set, the endpoint is treated as OpenAI-compatible and the
-model id is prefixed with `openai/` automatically, so vendor-namespaced ids such
-as `alibaba/deepseek-v4.1-flash` route correctly. The deployed `minimal-crew`
-site shows `gemini-3.5-flash-lite` as its model; to match it, set
-`LLM_MODEL=gemini/gemini-3.5-flash-lite` (with a `GEMINI_API_KEY`).
+
 
 ## Deploy to Google Cloud Run
 
@@ -147,7 +143,7 @@ One-command deploy (Cloud Run builds the image for you):
 ```bash
 gcloud run deploy minimal-expense-claims-checker --source . \
   --region asia-southeast1 --allow-unauthenticated --port 8000 \
-  --set-env-vars LLM_MODEL=gemini/gemini-3.5-flash-lite \
+  --set-env-vars LLM_MODEL=gemini/gemini-3.8-flash \
   --update-secrets LLM_API_KEY=LLM_API_KEY:latest
 ```
 
