@@ -107,6 +107,8 @@ CLI, without the web app:
 ```bash
 .venv/bin/python -m minimal_crew.audit_cli CLM-1001
 .venv/bin/python -m minimal_crew.audit_cli --all
+# Or, after installing with `pip install -e .`:
+.venv/bin/audit-claim CLM-1001
 ```
 
 | Endpoint | Purpose |
@@ -143,7 +145,7 @@ One-command deploy (Cloud Run builds the image for you):
 ```bash
 gcloud run deploy minimal-expense-claims-checker --source . \
   --region asia-southeast1 --allow-unauthenticated --port 8000 \
-  --set-env-vars LLM_MODEL=gemini/gemini-3.8-flash \
+  --set-env-vars LLM_MODEL=gemini/gemini-3.5-flash-lite \
   --update-secrets LLM_API_KEY=LLM_API_KEY:latest
 ```
 
