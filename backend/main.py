@@ -1,4 +1,4 @@
-"""FastAPI app: serve the Expense Policy Checker page and stream one audit over SSE.
+"""FastAPI app: serve the Expense Claims Checker page and stream one audit over SSE.
 
 Expense-only extraction from minimal-crew: the topic crew (/api/run, /api/config
 topic agents, the Minimal Crew frontend section) was removed entirely.
@@ -31,7 +31,7 @@ for _candidate in (_HERE / "src", _HERE.parent / "src"):
 
 import crew_runner  # noqa: E402
 
-app = FastAPI(title="Expense Policy Checker", version="0.1.0")
+app = FastAPI(title="Expense Claims Checker", version="0.1.0")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
