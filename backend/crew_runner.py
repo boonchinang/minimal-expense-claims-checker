@@ -1,4 +1,4 @@
-"""Run the Expense Policy Checker and relay its progress as structured events.
+"""Run the Expense Claims Checker and relay its progress as structured events.
 
 CrewAI emits lifecycle events on a global bus. We register handlers once at import
 and forward each event to whichever run is currently active. Because the bus has no
@@ -236,7 +236,7 @@ def _on_crew_failed(_source: Any, event: Any) -> None:
 
 
 def run_audit_stream(claim_id: str) -> Iterator[Event]:
-    """Run the Expense Policy Checker on one claim, yielding events as they happen.
+    """Run the Expense Claims Checker on one claim, yielding events as they happen.
 
     Shares the single-run lock and sink machinery: the CrewAI
     event bus carries no run identifier, so only one run may be active at a time.
