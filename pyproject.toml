@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "minimal-expense-claims-checker"
 version = "0.1.0"
-description = "Expense Policy Checker: one CrewAI auditor checking claims against policy"
+description = "Expense Claims Checker: one CrewAI auditor checking claims against policy"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "crewai==1.15.44",
