@@ -1,4 +1,4 @@
-# Google Cloud Build + Cloud Run deploy for the Expense Policy Checker.
+# Google Cloud Build + Cloud Run deploy for the Expense Claims Checker.
 # Run from the repo root, e.g.:
 #   gcloud builds submit --config cicd/cloudbuild.yaml .
 # Or deploy in one step (Cloud Run builds the image for you):
