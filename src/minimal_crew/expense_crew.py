@@ -1,4 +1,4 @@
-"""Expense Policy Checker — compliance decision for one expense claim.
+"""Expense Claims Checker — compliance decision for one expense claim.
 
 Built to the Agent Spec Card:
 
