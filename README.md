@@ -1,4 +1,4 @@
-# Expense Policy Checker
+# Expense Claims Checker
 
 A [CrewAI](https://github.com/crewAIInc/crewAI) expense compliance auditor (`crewai==1.15.44`).
 It checks one expense claim against the company claims policy and returns a
